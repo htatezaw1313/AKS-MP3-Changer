@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AKS MP3 Changer</title>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --card: #131a2a;
+    --card2: #1a2338;
+    --accent: #10b981;
+    --accent2: #06b6d4;
+    --danger: #ef4444;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #24304a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--text);
+    padding-bottom: 84px;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(11,15,25,0.95);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { font-weight: 800; font-size: 18px; }
+  .brand span { color: var(--accent); }
+  .badge {
+    font-size: 10px; font-weight: 800; color: #052e16;
+    background: var(--accent); padding: 4px 8px; border-radius: 999px;
+  }
+  .container { max-width: 640px; margin: 0 auto; padding: 14px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 14px; margin-bottom: 14px;
+  }
+  .label { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 8px; display: block; }
+  .btn {
+    width: 100%; border: none; border-radius: 12px; padding: 13px 16px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #04131c; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-secondary { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+  .btn-danger { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid var(--danger); }
+  .btn-sm { padding: 7px 11px; font-size: 12px; width: auto; border-radius: 9px; }
+  .row { display: flex; gap: 8px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  select, input[type="text"], input[type="number"] {
+    width: 100%; background: var(--card2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 11px 12px; font-size: 14px; outline: none;
+  }
+  .selected-box {
+    background: rgba(16,185,129,0.1); border: 1px dashed var(--accent);
+    border-radius: 12px; padding: 12px; margin-top: 10px;
+  }
+  .selected-name { font-weight: 700; font-size: 14px; word-break: break-all; }
+  .selected-meta { font-size: 12px; color: var(--accent); margin-top: 4px; }
+  .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    background: var(--card2); border: 1px solid var(--border); color: var(--muted);
+    padding: 8px 11px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .pill.active { background: rgba(16,185,129,0.18); border-color: var(--accent); color: var(--accent); }
+  .progress-wrap { background: var(--card2); border-radius: 999px; height: 12px; overflow: hidden; margin: 10px 0; }
+  .progress-bar {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width .2s ease;
+  }
+  .file-item {
+    background: var(--card2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px; margin-top: 8px;
+  }
+  .file-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .file-title { font-size: 13px; font-weight: 700; word-break: break-all; }
+  .file-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-top: 10px; color: var(--muted); }
+  .tab-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+    background: #131a2a; border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 8px 6px;
+  }
+  .tab-btn {
+    background: none; border: none; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 12px; font-weight: 700; cursor: pointer; padding: 4px;
+  }
+  .tab-btn.active { color: var(--accent); }
+  .tab-icon { font-size: 19px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">AKS <span>MP3 Changer</span></div>
+  <div class="badge">OFFLINE NATIVE APK</div>
+</header>
+
+<div class="container">
+  <!-- PICKER CARD -->
+  <div id="pickerSection" class="card">
+    <span class="label">၁။ ဗီဒီယို သို့မဟုတ် MP3 ဖိုင်ရွေးမယ် (File Size အကန့်အသတ်မရှိ)</span>
+    <button class="btn btn-secondary" onclick="AndroidBridge.pickFile()">📂 Phone Storage မှ ဖိုင်ရွေးမယ်</button>
+    <div id="selectedBox" class="selected-box hidden">
+      <div class="selected-name" id="selName"></div>
+      <div class="selected-meta" id="selMeta"></div>
+    </div>
+  </div>
+
+  <!-- TAB 1: VIDEO -> MP3 -->
+  <div id="tabConvert">
+    <div class="card">
+      <span class="label">၂။ MP3 အရည်အသွေး & File Size ရွေးမယ်</span>
+      <div class="pill-group" id="bitratePills">
+        <div class="pill" data-val="32k" data-ch="1">32k Mono (အသေးဆုံး/Recap)</div>
+        <div class="pill active" data-val="64k" data-ch="1">64k Mono (ကြည်+သေး)</div>
+        <div class="pill" data-val="96k" data-ch="2">96k Stereo</div>
+        <div class="pill" data-val="128k" data-ch="2">128k Standard</div>
+        <div class="pill" data-val="192k" data-ch="2">192k High</div>
+      </div>
+
+      <span class="label" style="margin-top:16px;">၃။ တစ်ခါတည်း အပိုင်းခွဲမလား?</span>
+      <select id="convSplitType" onchange="toggleConvSplit()">
+        <option value="none">မခွဲဘူး (MP3 တစ်ဖိုင်တည်းထုတ်မယ်)</option>
+        <option value="duration">အချိန်အလိုက် အတိအကျခွဲမယ် (ဥပမာ - ၅ မိနစ်တစ်ပိုင်း)</option>
+        <option value="parts">အပိုင်းအရေအတွက် ညီတူညီမျှခွဲမယ် (ဥပမာ - ၄ ပိုင်း)</option>
+      </select>
+
+      <div id="convSplitValWrap" class="hidden" style="margin-top:10px;">
+        <span class="label" id="convSplitLabel">တစ်ပိုင်းလျှင် ကြာချိန်</span>
+        <div class="row">
+          <input type="number" id="convSplitVal" value="5" min="1" step="any">
+          <select id="convSplitUnit" style="width:115px;">
+            <option value="60">မိနစ်</option>
+            <option value="1">စက္ကန့်</option>
+          </select>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="keepFullCheck" checked> Full MP3 ဖိုင်အပြည့်ကိုပါ သိမ်းထားမယ်
+        </label>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="startConvert()">⚡ MP3 ပြောင်းမယ်</button>
+  </div>
+
+  <!-- TAB 2: SPLIT / CUT MP3 -->
+  <div id="tabSplit" class="hidden">
+    <div class="card">
+      <span class="label">၂။ အပိုင်းခွဲမယ့် ပုံစံရွေးမယ်</span>
+      <select id="splitModeSelect" onchange="toggleSplitMode()">
+        <option value="duration">အချိန်အလိုက် အပိုင်းခွဲ (ဥပမာ - ၄ မိနစ်တစ်ပိုင်း)</option>
+        <option value="parts">အပိုင်းအရေအတွက်နဲ့ ညီတူညီမျှခွဲ (ဥပမာ - ၃ ပိုင်း)</option>
+        <option value="cut_range">Start မှ End အချိန်အတိအကျ ဖြတ်ထုတ်မယ်</option>
+      </select>
+
+      <div id="splitDurationBox" style="margin-top:12px;">
+        <span class="label" id="splitValLabel">တစ်ပိုင်းလျှင် ကြာချိန်</span>
+        <div class="row">
+          <input type="number" id="splitValInput" value="4" min="1" step="any">
+          <select id="splitUnitSelect" style="width:115px;">
+            <option value="60">မိနစ်</option>
+            <option value="1">စက္ကန့်</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="splitRangeBox" class="hidden" style="margin-top:12px;">
+        <div class="grid-2">
+          <div>
+            <span class="label">Start (MM:SS / HH:MM:SS)</span>
+            <input type="text" id="startTimeInput" value="00:00">
+          </div>
+          <div>
+            <span class="label">End (MM:SS / HH:MM:SS)</span>
+            <input type="text" id="endTimeInput" value="05:00">
+          </div>
+        </div>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="fastCopyCheck" checked> Ultra-Fast Copy (MP3 ဖြစ်ရင် ၁ စက္ကန့်အတွင်းခွဲမယ်)
+      </label>
+    </div>
+
+    <button class="btn btn-primary" onclick="startSplit()">✂️ အတိအကျ ခွဲထုတ်မယ်</button>
+  </div>
+
+  <!-- PROGRESS & RESULTS -->
+  <div id="progressCard" class="card hidden" style="margin-top:14px;">
+    <div class="file-top">
+      <strong id="progMsg">စတင်နေသည်...</strong>
+      <span id="progPct" style="color:var(--accent);font-weight:800;">0%</span>
+    </div>
+    <div class="progress-wrap"><div id="progBar" class="progress-bar"></div></div>
+    <div class="file-top">
+      <div class="file-sub" id="progMeta">Speed: ...</div>
+      <button id="cancelBtn" class="btn btn-danger btn-sm" onclick="AndroidBridge.cancelJob()">✕ ရပ်မယ်</button>
+    </div>
+    <div id="resultList" style="margin-top:12px;"></div>
+  </div>
+
+  <!-- TAB 3: SAVED FILES -->
+  <div id="tabFiles" class="hidden">
+    <div class="card">
+      <div class="file-top">
+        <span class="label" style="margin:0;">သိမ်းပြီးသား MP3 များ</span>
+        <button class="btn btn-secondary btn-sm" onclick="renderHistory()">🔄 Refresh</button>
+      </div>
+      <div class="file-sub" style="margin-top:6px;">Folder: Download/AKS_MP3_Changer/</div>
+      <div id="historyList" style="margin-top:10px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="tab-bar">
+  <button class="tab-btn active" id="navConvert" onclick="switchTab('convert')">
+    <span class="tab-icon">🎵</span>Video → MP3
+  </button>
+  <button class="tab-btn" id="navSplit" onclick="switchTab('split')">
+    <span class="tab-icon">✂️</span>MP3 ခွဲမယ်
+  </button>
+  <button class="tab-btn" id="navFiles" onclick="switchTab('files')">
+    <span class="tab-icon">📁</span>Saved Files
+  </button>
+</nav>
+
+<script>
+let hasFile = false;
+let selectedBitrate = '64k';
+let selectedChannels = '1';
+let playingUri = null;
+
+document.querySelectorAll('#bitratePills .pill').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('#bitratePills .pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    selectedBitrate = el.dataset.val;
+    selectedChannels = el.dataset.ch;
+  });
+});
+
+function switchTab(tab) {
+  ['Convert', 'Split', 'Files'].forEach(t => {
+    document.getElementById('tab' + t).classList.toggle('hidden', tab !== t.toLowerCase());
+    document.getElementById('nav' + t).classList.toggle('active', tab === t.toLowerCase());
+  });
+  document.getElementById('pickerSection').classList.toggle('hidden', tab === 'files');
+  if (tab === 'files') renderHistory();
+}
+
+function toggleConvSplit() {
+  const t = document.getElementById('convSplitType').value;
+  document.getElementById('convSplitValWrap').classList.toggle('hidden', t === 'none');
+  document.getElementById('convSplitUnit').classList.toggle('hidden', t === 'parts');
+  document.getElementById('convSplitLabel').textContent =
+    t === 'parts' ? 'ခွဲမည့် အပိုင်းအရေအတွက်' : 'တစ်ပိုင်းလျှင် ကြာချိန်';
+}
+
+function toggleSplitMode() {
+  const m = document.getElementById('splitModeSelect').value;
+  document.getElementById('splitDurationBox').classList.toggle('hidden', m === 'cut_range');
+  document.getElementById('splitRangeBox').classList.toggle('hidden', m !== 'cut_range');
+  document.getElementById('splitUnitSelect').classList.toggle('hidden', m === 'parts');
+  document.getElementById('splitValLabel').textContent =
+    m === 'parts' ? 'ခွဲမည့် အပိုင်းအရေအတွက်' : 'တစ်ပိုင်းလျှင် ကြာချိန်';
+}
+
+window.onFilePicked = function(jsonStr) {
+  const d = JSON.parse(jsonStr);
+  hasFile = true;
+  document.getElementById('selName').textContent = d.name;
+  document.getElementById('selMeta').textContent = `${d.size} • ကြာချိန် ${d.duration} • Ready`;
+  document.getElementById('selectedBox').classList.remove('hidden');
+};
+
+function showProgressCard() {
+  document.getElementById('progressCard').classList.remove('hidden');
+  document.getElementById('cancelBtn').classList.remove('hidden');
+  document.getElementById('resultList').innerHTML = '';
+  document.getElementById('progBar').style.width = '2%';
+  document.getElementById('progPct').textContent = '1%';
+  document.getElementById('progMsg').textContent = 'စတင်နေသည်...';
+  document.getElementById('progMeta').textContent = 'Speed: ...';
+}
+
+function startConvert() {
+  if (!hasFile) return alert('ဖိုင်အရင်ရွေးပေးပါ Bro!');
+  const splitType = document.getElementById('convSplitType').value;
+  let splitVal = parseFloat(document.getElementById('convSplitVal').value || '5');
+  if (splitType === 'duration') {
+    splitVal *= parseFloat(document.getElementById('convSplitUnit').value);
+  }
+  showProgressCard();
+  AndroidBridge.startJob(JSON.stringify({
+    mode: 'convert',
+    bitrate: selectedBitrate,
+    channels: selectedChannels,
+    splitType,
+    splitVal,
+    keepFull: document.getElementById('keepFullCheck').checked
+  }));
+}
+
+function startSplit() {
+  if (!hasFile) return alert('MP3 သို့မဟုတ် Video ဖိုင် အရင်ရွေးပေးပါ Bro!');
+  const m = document.getElementById('splitModeSelect').value;
+  const fastCopy = document.getElementById('fastCopyCheck').checked;
+  showProgressCard();
+  if (m === 'cut_range') {
+    AndroidBridge.startJob(JSON.stringify({
+      mode: 'cut_range',
+      startTime: document.getElementById('startTimeInput').value,
+      endTime: document.getElementById('endTimeInput').value,
+      bitrate: selectedBitrate,
+      channels: selectedChannels,
+      fastCopy
+    }));
+  } else {
+    let splitVal = parseFloat(document.getElementById('splitValInput').value || '4');
+    if (m === 'duration') {
+      splitVal *= parseFloat(document.getElementById('splitUnitSelect').value);
+    }
+    AndroidBridge.startJob(JSON.stringify({
+      mode: 'split_only',
+      splitType: m,
+      splitVal,
+      bitrate: selectedBitrate,
+      channels: selectedChannels,
+      fastCopy,
+      keepFull: false
+    }));
+  }
+}
+
+window.onJobProgress = function(jsonStr) {
+  const s = JSON.parse(jsonStr);
+  document.getElementById('progBar').style.width = s.progress + '%';
+  document.getElementById('progPct').textContent = s.progress + '%';
+  document.getElementById('progMsg').textContent = s.message;
+  if (s.totalTime) {
+    document.getElementById('progMeta').textContent = `${s.currentTime} / ${s.totalTime} • Speed: ${s.speed}`;
+  }
+};
+
+window.onJobError = function(jsonStr) {
+  const e = JSON.parse(jsonStr);
+  document.getElementById('cancelBtn').classList.add('hidden');
+  document.getElementById('progMsg').innerHTML = `<span style="color:var(--danger)">${e.message}</span>`;
+};
+
+window.onJobDone = function(jsonStr) {
+  const d = JSON.parse(jsonStr);
+  document.getElementById('cancelBtn').classList.add('hidden');
+  document.getElementById('progBar').style.width = '100%';
+  document.getElementById('progPct').textContent = '100%';
+  document.getElementById('progMsg').textContent = `✅ ပြီးဆုံးပါပြီ (${d.files.length} ဖိုင် • ${d.totalSize})`;
+  document.getElementById('progMeta').textContent = `သိမ်းပြီးနေရာ: ${d.folder}`;
+
+  let html = '';
+  if (d.files.length > 1) {
+    const allUris = JSON.stringify(d.files.map(f => f.uri));
+    html += `<button class="btn btn-primary btn-sm" style="margin-bottom:8px;width:100%;"
+      onclick='AndroidBridge.shareMultiple(${JSON.stringify(allUris)})'>📤 အပိုင်းအားလုံး Telegram/App ဆီ တန်းပို့မယ် (${d.files.length} ဖိုင်)</button>`;
+  }
+  d.files.forEach(f => {
+    html += buildFileRow(f);
+  });
+  document.getElementById('resultList').innerHTML = html;
+};
+
+function buildFileRow(f) {
+  const isPlaying = (playingUri === f.uri);
+  return `<div class="file-item">
+    <div class="file-top">
+      <div style="overflow:hidden;padding-right:6px;">
+        <div class="file-title">🎵 ${f.name}</div>
+        <div class="file-sub">${f.size} • ${f.duration || ''}</div>
+      </div>
+      <div class="row" style="flex-shrink:0;">
+        <button class="btn btn-secondary btn-sm" onclick='togglePlay(${JSON.stringify(f.uri)}, this)'>${isPlaying ? '⏹️' : '▶️'}</button>
+        <button class="btn btn-secondary btn-sm" onclick='AndroidBridge.shareFile(${JSON.stringify(f.uri)})'>📤</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function togglePlay(uri, btn) {
+  if (playingUri === uri) {
+    AndroidBridge.stopAudio();
+    playingUri = null;
+    btn.textContent = '▶️';
+  } else {
+    AndroidBridge.playAudio(uri);
+    playingUri = uri;
+    document.querySelectorAll('.file-item button').forEach(b => {
+      if (b.textContent === '⏹️') b.textContent = '▶️';
+    });
+    btn.textContent = '⏹️';
+  }
+}
+
+window.onAudioEnded = function() {
+  playingUri = null;
+  document.querySelectorAll('.file-item button').forEach(b => {
+    if (b.textContent === '⏹️') b.textContent = '▶️';
+  });
+};
+
+function renderHistory() {
+  const raw = AndroidBridge.getHistory();
+  const jobs = JSON.parse(raw || '[]');
+  const wrap = document.getElementById('historyList');
+  if (!jobs.length) {
+    wrap.innerHTML = '<div class="file-sub">သိမ်းထားသော MP3 မရှိသေးပါ</div>';
+    return;
+  }
+  wrap.innerHTML = jobs.map(j => {
+    const allUris = JSON.stringify(j.files.map(f => f.uri));
+    return `<div class="file-item">
+      <div class="file-top">
+        <div>
+          <div class="file-title">📁 ${j.folder}</div>
+          <div class="file-sub">${j.count} ဖိုင် • ${j.totalSize}</div>
+        </div>
+        ${j.files.length > 1
+          ? `<button class="btn btn-secondary btn-sm" onclick='AndroidBridge.shareMultiple(${JSON.stringify(allUris)})'>📤 All</button>`
+          : ''}
+      </div>
+      ${j.files.map(f => buildFileRow(f)).join('')}
+    </div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>

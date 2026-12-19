@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AKSMP3Changer" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:statusBarColor">#0b0f19</item>
+        <item name="android:navigationBarColor">#131a2a</item>
+    </style>
+</resources>
